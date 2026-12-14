@@ -625,6 +625,30 @@
   .gallery-slot svg{position:relative;width:44px;height:44px;color:rgba(247,240,225,.88)}
   .gallery-slot strong{position:relative;display:block;margin-top:14px;font-family:"Cormorant Garamond",serif;font-size:1.45rem}
   .gallery-slot span{position:relative;display:block;margin-top:4px;color:rgba(247,240,225,.72);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase}
+  .gallery-note[hidden],.gallery[hidden],.fotos-toolbar[hidden]{display:none}
+  .fotos-toolbar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    max-width:1000px;margin:48px auto 0;
+  }
+  .fotos-count{margin:0;color:#7a5a48;font-size:.82rem;font-weight:300;letter-spacing:.06em}
+  .photo-card{
+    margin:0;overflow:hidden;border:1px solid rgba(154,123,36,.5);
+    border-radius:150px 150px 22px 22px;background:rgba(255,252,244,.72);
+    box-shadow:0 20px 42px rgba(92,31,46,.14);
+  }
+  .photo-card a{display:block;text-decoration:none}
+  .photo-card img{
+    display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--ivory-soft);
+  }
+  .photo-card figcaption{padding:14px 16px 16px;text-align:center}
+  .photo-card figcaption strong{
+    display:block;color:var(--wine);font-family:"Cormorant Garamond",serif;
+    font-size:1.28rem;font-weight:600;line-height:1.2;overflow-wrap:anywhere;
+  }
+  .photo-card figcaption span{
+    display:block;margin-top:4px;color:#8a6a52;font-size:.74rem;font-weight:300;letter-spacing:.06em;
+  }
+  .photo-card a:focus-visible{outline:3px solid var(--mustard);outline-offset:3px}
 
   @media(max-width:860px){
     .gift-groups{grid-template-columns:1fr;max-width:620px}
@@ -1124,12 +1148,22 @@
       <p class="upload-status" id="uploadStatus">Para a segurança de todos, as fotos passam pela aprovação do casal antes de aparecer na galeria.</p>
     </div>
 
-    <div class="gallery-note">
+    <div class="fotos-toolbar" id="fotosToolbar" hidden>
+      <p class="fotos-count" id="fotosCount" role="status" aria-live="polite"></p>
+      <button class="btn-refresh" id="fotosRefresh" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        Atualizar galeria
+      </button>
+    </div>
+
+    <div class="gallery-note" id="fotosEmpty">
       <h3>As fotos aprovadas aparecerão aqui</h3>
       <p>Depois do grande dia, este será o álbum dos olhares de vocês — cada foto escolhida pelo casal, guardada com carinho.</p>
     </div>
 
-    <div class="gallery" style="margin-top:30px" aria-label="Espaços reservados para as fotos aprovadas dos convidados">
+    <div class="gallery" id="photoGallery" style="margin-top:30px" aria-label="Fotos aprovadas dos convidados" hidden></div>
+
+    <div class="gallery" id="photoPlaceholders" style="margin-top:30px" aria-label="Espaços reservados para as fotos aprovadas dos convidados">
       <div class="gallery-slot"><div><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-camera"/></svg><strong>Cerimônia</strong><span>Foto em breve</span></div></div>
       <div class="gallery-slot"><div><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-camera"/></svg><strong>Família</strong><span>Foto em breve</span></div></div>
       <div class="gallery-slot"><div><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-camera"/></svg><strong>Amigos</strong><span>Foto em breve</span></div></div>
@@ -1492,6 +1526,147 @@
     }
   });
   loadMural();
+
+  /* ---------- Guest photos (approved only) ---------- */
+  var FOTOS_DATA_URL = "https://opensheet.elk.sh/1780tSebRr2fxp1thKDar4HWOBUMtW0N1Pp4JbfEp6Ik/Fotos";
+  var fotosToolbar = document.getElementById("fotosToolbar");
+  var fotosCount = document.getElementById("fotosCount");
+  var fotosRefresh = document.getElementById("fotosRefresh");
+  var fotosEmpty = document.getElementById("fotosEmpty");
+  var photoGallery = document.getElementById("photoGallery");
+  var photoPlaceholders = document.getElementById("photoPlaceholders");
+  var fotosLoading = false;
+  var fotosLoadedAt = 0;
+  var fotosHasPhotos = false;
+
+  function safePhotoUrl(value){
+    if (value == null) return "";
+    var text = String(value).trim();
+    if (!text) return "";
+    try {
+      var url = new URL(text);
+      return url.protocol === "https:" ? url.href : "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function updateFotosCount(){
+    var count = photoGallery ? photoGallery.children.length : 0;
+    fotosHasPhotos = count > 0;
+    if (fotosToolbar) fotosToolbar.hidden = !fotosHasPhotos;
+    if (fotosEmpty) fotosEmpty.hidden = fotosHasPhotos;
+    if (photoPlaceholders) photoPlaceholders.hidden = fotosHasPhotos;
+    if (photoGallery) photoGallery.hidden = !fotosHasPhotos;
+    if (fotosCount && fotosHasPhotos){
+      fotosCount.textContent = count === 1
+        ? "1 foto aprovada"
+        : count + " fotos aprovadas";
+    }
+  }
+
+  function renderFotos(entries){
+    if (!photoGallery) return;
+    photoGallery.textContent = "";
+    var fragment = document.createDocumentFragment();
+    entries.forEach(function(entry){
+      var figure = document.createElement("figure");
+      figure.className = "photo-card";
+      var link = document.createElement("a");
+      link.href = entry.photo;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", "Abrir foto enviada por " + entry.name);
+      var img = document.createElement("img");
+      img.src = entry.photo;
+      img.alt = "Foto enviada por " + entry.name;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", function(){
+        figure.remove();
+        updateFotosCount();
+      });
+      link.appendChild(img);
+      var caption = document.createElement("figcaption");
+      var nameEl = document.createElement("strong");
+      nameEl.textContent = entry.name;
+      caption.appendChild(nameEl);
+      var dateLabel = formatMuralDate(entry);
+      if (dateLabel){
+        var dateEl = document.createElement("span");
+        dateEl.textContent = dateLabel;
+        caption.appendChild(dateEl);
+      }
+      figure.appendChild(link);
+      figure.appendChild(caption);
+      fragment.appendChild(figure);
+    });
+    photoGallery.appendChild(fragment);
+    updateFotosCount();
+  }
+
+  function loadFotos(){
+    if (fotosLoading || !photoGallery) return;
+    fotosLoading = true;
+    if (fotosRefresh){
+      fotosRefresh.disabled = true;
+      fotosRefresh.classList.add("loading");
+    }
+    fetch(FOTOS_DATA_URL, {cache: "no-store"})
+      .then(function(response){
+        if (!response.ok) throw new Error("fotos fetch failed");
+        return response.json();
+      })
+      .then(function(data){
+        if (!Array.isArray(data)) throw new Error("fotos data invalid");
+        var entries = [];
+        data.forEach(function(row, index){
+          if (!row) return;
+          var photo = safePhotoUrl(row.Foto);
+          if (!photo) return;
+          var name = row.Nome == null ? "" : String(row.Nome).trim();
+          entries.push({
+            name: (name || "Convidado").slice(0, 80),
+            photo: photo,
+            dateRaw: row.Data,
+            parsed: parseMuralDate(row.Data),
+            index: index
+          });
+        });
+        /* Most recent first; sheet order breaks ties / missing dates. */
+        entries.sort(function(a, b){
+          var at = a.parsed ? a.parsed.getTime() : null;
+          var bt = b.parsed ? b.parsed.getTime() : null;
+          if (at !== null && bt !== null && at !== bt) return bt - at;
+          return b.index - a.index;
+        });
+        renderFotos(entries);
+        fotosLoadedAt = Date.now();
+      })
+      .catch(function(){
+        /* Keep the approved-photos placeholder on error, unless
+           photos are already on screen. */
+        if (!fotosHasPhotos) updateFotosCount();
+      })
+      .then(function(){
+        fotosLoading = false;
+        if (fotosRefresh){
+          fotosRefresh.disabled = false;
+          fotosRefresh.classList.remove("loading");
+        }
+      });
+  }
+
+  if (fotosRefresh){
+    fotosRefresh.addEventListener("click", loadFotos);
+  }
+  window.addEventListener("hashchange", function(){
+    if (window.location.hash === "#fotos" && Date.now() - fotosLoadedAt > 30000){
+      loadFotos();
+    }
+  });
+  loadFotos();
 
   /* ---------- Falling autumn leaves ---------- */
   var canvas = document.getElementById("leaves");
