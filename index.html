@@ -534,6 +534,9 @@
   .pix-key .pix-key-value{display:block;margin-top:6px;font-size:1.05rem;letter-spacing:.04em;text-transform:none;color:#f6e7b4;font-weight:500}
   .pix-soon{margin-top:18px;color:rgba(247,240,225,.68);font-size:.85rem;font-weight:300}
   .chapter-photo{width:100%;height:100%;min-height:330px;object-fit:cover;display:block;border:1px solid rgba(154,123,36,.58);border-radius:210px 210px 24px 24px;box-shadow:0 24px 52px rgba(92,31,46,.2)}
+  .radio-row{display:flex;flex-wrap:wrap;gap:10px}
+  .radio-pill{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid rgba(154,123,36,.55);border-radius:999px;background:rgba(255,255,255,.72);cursor:pointer;font-weight:400}
+  .radio-pill input{accent-color:var(--wine)}
   .couple-photo{display:block;width:min(560px,100%);height:auto;margin:54px auto 0;border-radius:36px;border:1px solid rgba(212,175,55,.58);box-shadow:0 34px 80px rgba(0,0,0,.34)}
   .btn[disabled]{cursor:not-allowed;opacity:.58;box-shadow:none}
   .btn[disabled]:hover{transform:none}
@@ -747,6 +750,7 @@
       <a href="#abencoe" data-route="abencoe">Abençoe</a>
       <a href="#mural" data-route="mural">Mural</a>
       <a href="#fotos" data-route="fotos">Fotos</a>
+      <a href="#presenca" data-route="presenca">Presença</a>
     </div>
   </div>
 </nav>
@@ -1133,6 +1137,67 @@
   </div>
 </section>
 
+<section class="page subpage" id="page-presenca" data-page="presenca" aria-labelledby="presenca-title" hidden>
+  <div class="sub-wrap">
+    <div class="page-head">
+      <p class="page-kicker">Sábado, 22 de maio de 2027 · 19h</p>
+      <h2 class="page-title" id="presenca-title" data-page-title tabindex="-1">Confirme sua presença</h2>
+      <p class="page-intro">Sua presença é o nosso maior presente. Confirme aqui para prepararmos tudo com carinho para você.</p>
+      <span class="soon-badge">Confirmação aberta</span>
+      <div class="divider" aria-hidden="true">
+        <svg width="22" height="22" viewBox="-16 -26 32 52"><use href="#leaf" fill="#c1663e"/></svg>
+      </div>
+    </div>
+
+    <form class="panel" id="rsvpForm" style="max-width:640px;margin:56px auto 0">
+      <h3>Você vem celebrar com a gente?</h3>
+      <p class="panel-intro">Preencha rapidinho — leva menos de um minuto.</p>
+
+      <div class="field">
+        <label for="rsvpName">Seu nome</label>
+        <input id="rsvpName" name="rsvpName" type="text" maxlength="60" autocomplete="name" placeholder="Como podemos te identificar?" required />
+      </div>
+      <div class="field">
+        <label>Você vai comparecer?</label>
+        <div class="radio-row">
+          <label class="radio-pill"><input type="radio" name="rsvpGoing" value="Sim, estarei lá!" required /> Sim, estarei lá!</label>
+          <label class="radio-pill"><input type="radio" name="rsvpGoing" value="Infelizmente não poderei ir" /> Infelizmente não poderei ir</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Quantas pessoas vão com você? (além de você)</label>
+        <div class="radio-row">
+          <label class="radio-pill"><input type="radio" name="rsvpGuests" value="0" required /> 0</label>
+          <label class="radio-pill"><input type="radio" name="rsvpGuests" value="1" /> 1</label>
+          <label class="radio-pill"><input type="radio" name="rsvpGuests" value="2" /> 2</label>
+          <label class="radio-pill"><input type="radio" name="rsvpGuests" value="3" /> 3</label>
+          <label class="radio-pill"><input type="radio" name="rsvpGuests" value="4 ou mais" /> 4 ou mais</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="rsvpEmail">Seu e-mail</label>
+        <input id="rsvpEmail" name="rsvpEmail" type="email" maxlength="80" autocomplete="email" placeholder="seuemail@exemplo.com" required />
+      </div>
+      <div class="field">
+        <label for="rsvpPhone">Seu telefone/WhatsApp</label>
+        <input id="rsvpPhone" name="rsvpPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="(31) 99999-9999" required />
+      </div>
+
+      <p class="form-note">Ao continuar, abriremos uma tela de envio já preenchida com a sua confirmação. É só tocar em <strong>Enviar</strong> por lá.</p>
+      <div class="form-actions">
+        <button class="btn" type="submit">Confirmar presença</button>
+      </div>
+      <p class="form-status" id="rsvpStatus" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="page-signoff">
+      <p>Leonídia &amp; Junio</p>
+      <p>22 · 05 · 2027 — 19H</p>
+    </div>
+  </div>
+</section>
+
 <section class="page subpage" id="page-fotos" data-page="fotos" aria-labelledby="fotos-title" hidden>
   <div class="sub-wrap">
     <div class="page-head">
@@ -1264,7 +1329,8 @@
     presentes: "Sugestões de presentes — Leonídia & Junio",
     abencoe: "Abençoe o casal — Leonídia & Junio",
     mural: "Mural de mensagens — Leonídia & Junio",
-    fotos: "Fotos dos convidados — Leonídia & Junio"
+    fotos: "Fotos dos convidados — Leonídia & Junio",
+    presenca: "Confirme sua presença — Leonídia & Junio"
   };
   var currentPage = "inicio";
 
@@ -1803,6 +1869,30 @@
         } else {
           window.prompt("Copie o Pix copia e cola:", key);
         }
+      });
+    }
+
+    var rsvpForm = document.getElementById("rsvpForm");
+    if(rsvpForm){
+      rsvpForm.addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var name = document.getElementById("rsvpName").value.trim();
+        var email = document.getElementById("rsvpEmail").value.trim();
+        var phone = document.getElementById("rsvpPhone").value.trim();
+        var goingEl = rsvpForm.querySelector('input[name="rsvpGoing"]:checked');
+        var guestsEl = rsvpForm.querySelector('input[name="rsvpGuests"]:checked');
+        if(!name || !email || !phone || !goingEl || !guestsEl) return;
+        var going = goingEl.value, guests = guestsEl.value;
+        var base = "https://docs.google.com/forms/d/e/1FAIpQLScL9S4PJaL99m8IwEVGGgVP0DlnUyzl-3zOIyN7VntszC_vhg/viewform?usp=pp_url";
+        var url = base
+          + "&entry.890465716=" + encodeURIComponent(name)
+          + "&entry.852466706=" + encodeURIComponent(going)
+          + "&entry.1026566599=" + encodeURIComponent(guests)
+          + "&entry.1493493308=" + encodeURIComponent(email)
+          + "&entry.793445820=" + encodeURIComponent(phone);
+        window.open(url, "_blank", "noopener");
+        var status = document.getElementById("rsvpStatus");
+        status.textContent = "Abrimos a tela de envio já preenchida — é só tocar em Enviar por lá para concluir sua confirmação.";
       });
     }
 </script>
